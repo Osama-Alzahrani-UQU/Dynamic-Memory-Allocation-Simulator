@@ -1,10 +1,13 @@
 # Dynamic Memory Allocation Simulator
 
-[![HTML5](https://img.shields.io/badge/HTML5-Semantic-E34F26?logo=html5&logoColor=white)](index.html)
-[![CSS3](https://img.shields.io/badge/CSS3-Pure%203D%20%26%20Glassmorphism-1572B6?logo=css3&logoColor=white)](style.css)
-[![JavaScript](https://img.shields.io/badge/JavaScript-Vanilla%20ES6%2B-F7DF1E?logo=javascript&logoColor=black)](MemoryManager.js)
-[![Zero Dependencies](https://img.shields.io/badge/Dependencies-Zero-34D399)](#architecture--project-files)
-[![Live Demo](https://img.shields.io/badge/Live%20Demo-GitHub%20Pages-22D3EE)](https://osama-alzahrani-uqu.github.io/Dynamic-Memory-Allocation-Simulator/)
+[![Live Demo](https://img.shields.io/badge/▶%20Live%20Simulator-Open%20Online-22D3EE?style=for-the-badge)](https://osama-alzahrani-uqu.github.io/Dynamic-Memory-Allocation-Simulator/)
+[![HTML5](https://img.shields.io/badge/HTML5-Semantic-E34F26?style=for-the-badge&logo=html5&logoColor=white)](index.html)
+[![CSS3](https://img.shields.io/badge/CSS3-Pure%203D%20UI-1572B6?style=for-the-badge&logo=css3&logoColor=white)](style.css)
+[![JavaScript](https://img.shields.io/badge/JavaScript-Vanilla%20ES6%2B-F7DF1E?style=for-the-badge&logo=javascript&logoColor=black)](MemoryManager.js)
+[![Zero Dependencies](https://img.shields.io/badge/Dependencies-Zero-34D399?style=for-the-badge)](#architecture--project-files)
+
+> ### [Launch Live Interactive Simulator](https://osama-alzahrani-uqu.github.io/Dynamic-Memory-Allocation-Simulator/)
+> Click the link above to run the simulator directly in any desktop or mobile browser — **no installation or setup required**.
 
 An interactive Operating Systems web simulator for the **Dynamic Storage-Allocation Problem** (Chapter 9: Main Memory — *Operating System Concepts, 10th Edition*), visualizing **First-Fit**, **Best-Fit**, and **Worst-Fit** memory allocation, block splitting, adjacent-hole coalescing, and external fragmentation in real time.
 
@@ -12,6 +15,7 @@ An interactive Operating Systems web simulator for the **Dynamic Storage-Allocat
 
 ## Table of Contents
 
+- [Screenshots](#screenshots)
 - [Overview](#overview)
 - [Live Demo & Quick Start](#live-demo--quick-start)
 - [Key Features](#key-features)
@@ -23,21 +27,37 @@ An interactive Operating Systems web simulator for the **Dynamic Storage-Allocat
 
 ---
 
+## Screenshots
+
+### Simulator — Live Telemetry, Visual Memory Map & External Fragmentation
+![Simulator Fragmentation View](screenshots/simulator-fragmentation.png)
+
+### Simulator — Adjacent-Hole Coalescing & Address-Ordered Ledger
+![Simulator Coalescing View](screenshots/simulator-coalescing.png)
+
+### Chapter 9 Guide & 14K Textbook Case
+![Chapter 9 Guide and Textbook Case](screenshots/guide-textbook.png)
+
+### Credits
+![Project Credits View](screenshots/credits.png)
+
+---
+
 ## Overview
 
 In variable-partition memory management, free memory is divided into scattered holes of varying sizes. Whenever a process arrives, the operating system selects a sufficiently large hole according to a placement strategy, splits the remaining space into a smaller hole, and merges adjacent holes (**coalescing**) when processes terminate.
 
-This project separates the pure allocation engine (`MemoryManager.js`) from the interactive Cyber-OS visualization layer (`index.html`, `style.css`, `app.js`), running 100% client-side in any modern browser with zero external libraries or build steps.
+This project strictly decouples the pure allocation engine (`MemoryManager.js`) from the interactive Cyber-OS visualization layer (`index.html`, `style.css`, `app.js`), running 100% client-side in any modern browser with zero external libraries or build steps.
 
 ---
 
 ## Live Demo & Quick Start
 
-- **Online Simulator:** [Launch Live Demo](https://osama-alzahrani-uqu.github.io/Dynamic-Memory-Allocation-Simulator/)
-- **Run Locally:**
-  1. Clone or download this repository.
+- **Always-On Live Website:** [https://osama-alzahrani-uqu.github.io/Dynamic-Memory-Allocation-Simulator/](https://osama-alzahrani-uqu.github.io/Dynamic-Memory-Allocation-Simulator/)
+- **Run Offline Locally:**
+  1. Download or clone the repository.
   2. Keep all files in the same folder.
-  3. Open `index.html` directly in any modern browser.
+  3. Open `index.html` in any browser.
 
 ```bash
 git clone https://github.com/Osama-Alzahrani-UQU/Dynamic-Memory-Allocation-Simulator.git
@@ -87,15 +107,17 @@ The **Guide** view includes a one-click **Load Textbook Example** preset represe
 
 ## Architecture & Project Files
 
-| File | Purpose |
+| File / Directory | Purpose |
 | :--- | :--- |
 | [`index.html`](index.html) | Three-view application shell (**Simulator**, **Guide**, **Credits**), persistent footer, and inline SVG sprite |
 | [`style.css`](style.css) | Dark Cyber-OS theme, CSS 3D book preloader, responsive grid layout, and GPU-composited animations |
 | [`MemoryManager.js`](MemoryManager.js) | Decoupled core simulation engine managing `blocks[]`, allocation algorithms, coalescing, and `getStats()` |
 | [`app.js`](app.js) | UI controller, input validation, live telemetry rendering, visual memory strip, textbook preset loader, and event log |
+| [`screenshots/`](screenshots) | Showcase screenshots of the Simulator, Guide, and Credits views |
 | [`presentation.pptx`](presentation.pptx) | 11-slide project presentation with speaker notes covering architecture, demo walkthrough, LLM workflow, and testing |
 | [`prompts.docx`](prompts.docx) | Documentation of the structured LLM prompting workflow used to build and verify the engine and frontend |
 | [`Readme.txt`](Readme.txt) | Quick offline launch note |
+| [`.nojekyll`](.nojekyll) | Ensures direct static asset serving on GitHub Pages |
 
 ---
 
