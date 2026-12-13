@@ -117,7 +117,6 @@ The **Guide** view includes a one-click **Load Textbook Example** preset represe
 | [`presentation.pptx`](presentation.pptx) | 11-slide project presentation with speaker notes covering architecture, demo walkthrough, LLM workflow, and testing |
 | [`prompts.docx`](prompts.docx) | Documentation of the structured LLM prompting workflow used to build and verify the engine and frontend |
 | [`Readme.txt`](Readme.txt) | Quick offline launch note |
-| [`.nojekyll`](.nojekyll) | Ensures direct static asset serving on GitHub Pages |
 
 ---
 
