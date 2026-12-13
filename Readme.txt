@@ -1,0 +1,1 @@
+to run the web page just click on index.html and make sure that all files in the same folder with index.html to make sure it running without any problem

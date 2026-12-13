@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#06080F">
+  <title>Dynamic Memory Allocation Simulator</title>
+  <meta name="description" content="Dynamic Memory Allocation: an interactive simulator of First-Fit, Best-Fit and Worst-Fit placement, holes, coalescing and external fragmentation.">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2306080F'/%3E%3Crect x='6' y='6' width='20' height='6' rx='2' fill='%2322D3EE'/%3E%3Crect x='6' y='14' width='20' height='5' rx='2' fill='none' stroke='%2394A3B8' stroke-dasharray='2 2'/%3E%3Crect x='6' y='21' width='20' height='5' rx='2' fill='%23E879F9'/%3E%3C/svg%3E">
+  <script>document.documentElement.classList.add('js');</script>
+  <!-- Web fonts load without blocking the instant (0 ms) CSS/SVG preloader; system fonts are the fallback. -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&family=Space+Grotesk:wght@500;600;700&display=swap" media="print" onload="this.media='all'">
+  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&family=Space+Grotesk:wght@500;600;700&display=swap"></noscript>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- Inline SVG sprite: book page artwork (zero network requests) -->
+  <svg class="sprite" width="0" height="0" aria-hidden="true" focusable="false">
+    <defs>
+      <symbol id="pg-geo" viewBox="0 0 100 140">
+        <rect x="3" y="3" width="94" height="134" rx="5" fill="none" stroke="#22D3EE" stroke-opacity=".55"/>
+        <rect x="9" y="9" width="82" height="122" rx="3" fill="none" stroke="#8B5CF6" stroke-opacity=".6" stroke-dasharray="3 3"/>
+        <polygon points="50,24 72,36.5 72,61.5 50,74 28,61.5 28,36.5" fill="none" stroke="#22D3EE" stroke-width="1.6"/>
+        <polygon points="50,33 64,41 64,57 50,65 36,57 36,41" fill="#22D3EE" fill-opacity=".14" stroke="#E879F9" stroke-width="1.1"/>
+        <circle cx="50" cy="49" r="4.5" fill="#22D3EE"/>
+        <path d="M50 74V92M28 61.5L13 70M72 61.5L87 70" stroke="#22D3EE" stroke-opacity=".7" fill="none"/>
+        <circle cx="13" cy="70" r="2" fill="#E879F9"/><circle cx="87" cy="70" r="2" fill="#E879F9"/><circle cx="50" cy="92" r="2" fill="#22D3EE"/>
+        <text x="50" y="109" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9" font-weight="700" fill="#E5EAF5" letter-spacing="2.2">DYNAMIC</text>
+        <text x="50" y="122" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="5" fill="#22D3EE" letter-spacing="1">MEMORY ALLOCATION</text>
+      </symbol>
+      <symbol id="pg-grid" viewBox="0 0 100 140">
+        <rect x="3" y="3" width="94" height="134" rx="5" fill="none" stroke="#22D3EE" stroke-opacity=".55"/>
+        <path d="M10 30H90M10 50H90M10 70H90M10 90H90M10 110H90M30 14V126M50 14V126M70 14V126" stroke="#22D3EE" stroke-opacity=".18"/>
+        <rect x="14" y="20" width="32" height="20" fill="#22D3EE" fill-opacity=".3" stroke="#22D3EE"/>
+        <rect x="54" y="40" width="32" height="30" fill="#E879F9" fill-opacity=".28" stroke="#E879F9"/>
+        <rect x="14" y="76" width="32" height="14" fill="none" stroke="#94A3B8" stroke-dasharray="3 2"/>
+        <rect x="54" y="96" width="32" height="20" fill="#A3E635" fill-opacity=".25" stroke="#A3E635"/>
+        <text x="50" y="132" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="6" fill="#9AA6BD" letter-spacing="2">0x0000</text>
+      </symbol>
+      <symbol id="pg-mem" viewBox="0 0 100 140">
+        <text x="12" y="16" font-family="JetBrains Mono, monospace" font-size="6" font-weight="700" fill="#22D3EE" letter-spacing="1.5">MEMORY MAP</text>
+        <rect x="12" y="24" width="76" height="16" rx="2" fill="#22D3EE" fill-opacity=".32" stroke="#22D3EE"/>
+        <rect x="12" y="43" width="76" height="24" rx="2" fill="none" stroke="#94A3B8" stroke-dasharray="3 2"/>
+        <rect x="12" y="70" width="76" height="12" rx="2" fill="#E879F9" fill-opacity=".32" stroke="#E879F9"/>
+        <rect x="12" y="85" width="76" height="18" rx="2" fill="none" stroke="#94A3B8" stroke-dasharray="3 2"/>
+        <rect x="12" y="106" width="76" height="20" rx="2" fill="#A3E635" fill-opacity=".28" stroke="#A3E635"/>
+        <text x="18" y="35" font-family="JetBrains Mono, monospace" font-size="6" fill="#E5EAF5">P1</text>
+        <text x="18" y="58" font-family="JetBrains Mono, monospace" font-size="5.5" fill="#9AA6BD">HOLE 16K</text>
+        <text x="18" y="79" font-family="JetBrains Mono, monospace" font-size="6" fill="#E5EAF5">P2</text>
+        <text x="18" y="97" font-family="JetBrains Mono, monospace" font-size="5.5" fill="#9AA6BD">HOLE 8K</text>
+        <text x="18" y="119" font-family="JetBrains Mono, monospace" font-size="6" fill="#E5EAF5">P3</text>
+      </symbol>
+      <symbol id="pg-txt" viewBox="0 0 100 140">
+        <rect x="12" y="14" width="46" height="7" rx="2" fill="#22D3EE" fill-opacity=".8"/>
+        <rect x="12" y="30" width="76" height="3" rx="1.5" fill="#94A3B8" fill-opacity=".35"/>
+        <rect x="12" y="38" width="70" height="3" rx="1.5" fill="#94A3B8" fill-opacity=".35"/>
+        <rect x="12" y="46" width="74" height="3" rx="1.5" fill="#94A3B8" fill-opacity=".35"/>
+        <rect x="12" y="54" width="52" height="3" rx="1.5" fill="#94A3B8" fill-opacity=".35"/>
+        <rect x="12" y="70" width="76" height="22" rx="3" fill="none" stroke="#8B5CF6" stroke-opacity=".7" stroke-dasharray="3 2"/>
+        <rect x="16" y="76" width="30" height="10" rx="2" fill="#8B5CF6" fill-opacity=".45"/>
+        <rect x="12" y="102" width="72" height="3" rx="1.5" fill="#94A3B8" fill-opacity=".35"/>
+        <rect x="12" y="110" width="76" height="3" rx="1.5" fill="#94A3B8" fill-opacity=".35"/>
+        <rect x="12" y="118" width="58" height="3" rx="1.5" fill="#94A3B8" fill-opacity=".35"/>
+      </symbol>
+    </defs>
+  </svg>
+
+  <!-- ============ 3D rotating & page-flipping book preloader ============ -->
+  <div id="preloader" class="preloader">
+    <div class="preloader__aurora" aria-hidden="true"></div>
+    <div class="preloader__stage">
+      <div class="book-scene" aria-hidden="true">
+        <div class="book-glow"></div>
+        <div class="book-floor"></div>
+        <div class="book">
+          <div class="board board--left"><svg class="art" viewBox="0 0 100 140" preserveAspectRatio="none"><use href="#pg-geo" width="100" height="140"/></svg></div>
+          <div class="board board--right"><svg class="art" viewBox="0 0 100 140" preserveAspectRatio="none"><use href="#pg-grid" width="100" height="140"/></svg></div>
+          <div class="stack stack--left"></div>
+          <div class="stack stack--right"></div>
+          <div class="spine"></div>
+          <div class="leaf" style="--n:1">
+            <div class="leaf__face leaf__face--front"><svg class="art" viewBox="0 0 100 140" preserveAspectRatio="none"><use href="#pg-txt" width="100" height="140"/></svg></div>
+            <div class="leaf__face leaf__face--back"><svg class="art" viewBox="0 0 100 140" preserveAspectRatio="none"><use href="#pg-mem" width="100" height="140"/></svg></div>
+          </div>
+          <div class="leaf" style="--n:2">
+            <div class="leaf__face leaf__face--front"><svg class="art" viewBox="0 0 100 140" preserveAspectRatio="none"><use href="#pg-mem" width="100" height="140"/></svg></div>
+            <div class="leaf__face leaf__face--back"><svg class="art" viewBox="0 0 100 140" preserveAspectRatio="none"><use href="#pg-txt" width="100" height="140"/></svg></div>
+          </div>
+          <div class="leaf" style="--n:3">
+            <div class="leaf__face leaf__face--front"><svg class="art" viewBox="0 0 100 140" preserveAspectRatio="none"><use href="#pg-txt" width="100" height="140"/></svg></div>
+            <div class="leaf__face leaf__face--back"><svg class="art" viewBox="0 0 100 140" preserveAspectRatio="none"><use href="#pg-grid" width="100" height="140"/></svg></div>
+          </div>
+          <div class="leaf" style="--n:4">
+            <div class="leaf__face leaf__face--front"><svg class="art" viewBox="0 0 100 140" preserveAspectRatio="none"><use href="#pg-geo" width="100" height="140"/></svg></div>
+            <div class="leaf__face leaf__face--back"><svg class="art" viewBox="0 0 100 140" preserveAspectRatio="none"><use href="#pg-mem" width="100" height="140"/></svg></div>
+          </div>
+        </div>
+      </div>
+      <h2 class="preloader__title">Loading Dynamic Memory Allocation Simulator...</h2>
+      <p class="preloader__status mono" id="plStatus" role="status">Booting memory subsystem…</p>
+      <div class="pl-bar" id="plBar" role="progressbar" aria-label="Loading progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+        <div class="pl-bar__fill" id="plFill"></div>
+      </div>
+      <p class="pl-pct mono" id="plPct" aria-hidden="true">0%</p>
+    </div>
+  </div>
+
+  <!-- ============ Application ============ -->
+  <div class="app" id="app" inert>
+    <a class="skip-link" href="#main">Skip to content</a>
+
+    <header class="topbar">
+      <div class="topbar__inner">
+        <a class="brand" href="#simulator" aria-label="Dynamic Memory Allocation — open the simulator">
+          <span class="brand__logo" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none">
+              <rect x="3" y="3" width="18" height="5" rx="1.6" fill="#22D3EE"/>
+              <rect x="3" y="10" width="18" height="4" rx="1.6" stroke="#94A3B8" stroke-dasharray="2 2"/>
+              <rect x="3" y="16" width="11" height="5" rx="1.6" fill="#E879F9"/>
+              <rect x="16" y="16" width="5" height="5" rx="1.6" stroke="#94A3B8" stroke-dasharray="2 2"/>
+            </svg>
+          </span>
+          <span class="brand__text">
+            <span class="brand__title">Dynamic Memory Allocation</span>
+            <span class="brand__sub">First-Fit · Best-Fit · Worst-Fit</span>
+          </span>
+        </a>
+
+        <nav class="nav" id="nav" role="tablist" aria-label="Application views" style="--idx:0">
+          <span class="nav__indicator" aria-hidden="true"></span>
+          <button class="nav__btn" type="button" role="tab" id="tab-simulator" aria-controls="view-simulator" aria-selected="true" tabindex="0" data-view-link="simulator">Simulator</button>
+          <button class="nav__btn" type="button" role="tab" id="tab-guide" aria-controls="view-guide" aria-selected="false" tabindex="-1" data-view-link="guide" title="Guide &amp; Textbook Case">Guide</button>
+          <button class="nav__btn" type="button" role="tab" id="tab-credits" aria-controls="view-credits" aria-selected="false" tabindex="-1" data-view-link="credits">Credits</button>
+        </nav>
+
+        <div class="topbar__tag mono">OS Project</div>
+      </div>
+    </header>
+
+    <main class="main" id="main" tabindex="-1">
+
+      <!-- ===================== VIEW 1: SIMULATOR ===================== -->
+      <section class="view is-shown is-active" id="view-simulator" role="tabpanel" aria-labelledby="tab-simulator">
+        <div class="view__head" data-reveal style="--d:0">
+          <p class="eyebrow">Dynamic Storage-Allocation Problem</p>
+          <h1 class="view__title">Dynamic Memory Allocation Simulator</h1>
+          <p class="view__lead">Allocate and free processes in a contiguous memory pool, then watch holes appear, shrink and coalesce under First-Fit, Best-Fit and Worst-Fit.</p>
+        </div>
+
+        <div class="sim-grid">
+          <!-- ---------- Control panel ---------- -->
+          <aside class="controls" aria-label="Control panel">
+
+            <section class="panel" data-reveal style="--d:1" aria-labelledby="t-pool">
+              <div class="panel__head"><h2 class="panel__title" id="t-pool"><span class="step">01</span>Memory Pool</h2></div>
+              <form id="resetForm" novalidate>
+                <div class="field">
+                  <label class="field__label" for="totalSize">Total Memory Size (KB)</label>
+                  <div class="input-wrap">
+                    <input class="input" id="totalSize" name="totalSize" type="number" inputmode="numeric" min="8" max="4096" step="1" value="128" autocomplete="off" aria-describedby="totalErr">
+                    <span class="input-unit">KB</span>
+                  </div>
+                  <p class="field__err" id="totalErr" role="alert"></p>
+                </div>
+                <button class="btn btn--ghost btn--block" type="submit"><span class="btn__fx" aria-hidden="true"></span><span class="btn__label">Initialize / Reset Memory</span></button>
+              </form>
+            </section>
+
+            <section class="panel" data-reveal style="--d:2" aria-labelledby="t-strat">
+              <fieldset class="strategies" id="strategyGroup">
+                <legend class="panel__title" id="t-strat"><span class="step">02</span>Allocation Strategy</legend>
+                <label class="strategy">
+                  <input type="radio" name="strategy" value="first" checked>
+                  <span class="strategy__body"><span class="strategy__radio" aria-hidden="true"></span><span class="strategy__name">First-Fit</span><span class="strategy__desc">First hole that is big enough</span></span>
+                </label>
+                <label class="strategy">
+                  <input type="radio" name="strategy" value="best">
+                  <span class="strategy__body"><span class="strategy__radio" aria-hidden="true"></span><span class="strategy__name">Best-Fit</span><span class="strategy__desc">Smallest hole that is big enough</span></span>
+                </label>
+                <label class="strategy">
+                  <input type="radio" name="strategy" value="worst">
+                  <span class="strategy__body"><span class="strategy__radio" aria-hidden="true"></span><span class="strategy__name">Worst-Fit</span><span class="strategy__desc">Largest hole available</span></span>
+                </label>
+              </fieldset>
+            </section>
+
+            <section class="panel" data-reveal style="--d:3" aria-labelledby="t-alloc">
+              <div class="panel__head"><h2 class="panel__title" id="t-alloc"><span class="step">03</span>Allocate Process</h2></div>
+              <form id="allocForm" novalidate>
+                <div class="field-row">
+                  <div class="field">
+                    <label class="field__label" for="procId">Process ID</label>
+                    <input class="input" id="procId" name="procId" type="text" value="P1" maxlength="12" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-describedby="procIdErr">
+                    <p class="field__err" id="procIdErr" role="alert"></p>
+                  </div>
+                  <div class="field">
+                    <label class="field__label" for="procSize">Size (KB)</label>
+                    <div class="input-wrap">
+                      <input class="input" id="procSize" name="procSize" type="number" inputmode="numeric" min="1" step="1" value="16" autocomplete="off" aria-describedby="procSizeErr">
+                      <span class="input-unit">KB</span>
+                    </div>
+                    <p class="field__err" id="procSizeErr" role="alert"></p>
+                  </div>
+                </div>
+                <div class="chips" role="group" aria-label="Quick sizes">
+                  <span class="chips__label">Quick size</span>
+                  <button class="chip" type="button" data-size="4">4</button>
+                  <button class="chip" type="button" data-size="8">8</button>
+                  <button class="chip" type="button" data-size="14">14</button>
+                  <button class="chip" type="button" data-size="20">20</button>
+                  <button class="chip" type="button" data-size="32">32</button>
+                </div>
+                <button class="btn btn--primary btn--block btn--lg" id="allocBtn" type="submit"><span class="btn__fx" aria-hidden="true"></span><span class="btn__label">Allocate Memory</span></button>
+              </form>
+            </section>
+
+            <section class="panel" data-reveal style="--d:4" aria-labelledby="t-proc">
+              <div class="panel__head">
+                <h2 class="panel__title" id="t-proc"><span class="step">04</span>Active Processes</h2>
+                <span class="badge" id="procCount" aria-label="Active process count">0</span>
+              </div>
+              <ul class="proc-list" id="procList"></ul>
+              <p class="hint">Deallocating a process frees its partition; neighboring holes are coalesced automatically.</p>
+            </section>
+          </aside>
+
+          <!-- ---------- Telemetry, map, log ---------- -->
+          <div class="stage">
+
+            <section class="panel" data-reveal style="--d:1" aria-labelledby="t-tele">
+              <div class="panel__head">
+                <h2 class="panel__title" id="t-tele">Live Telemetry</h2>
+                <span class="chip chip--static mono">getStats()</span>
+              </div>
+              <div class="stats">
+                <div class="stat">
+                  <span class="stat__label">Total Memory</span>
+                  <span class="stat__value"><span class="stat__num" id="sTotal">0</span><span class="stat__unit">KB</span></span>
+                  <span class="stat__note mono" id="sTotalNote">Address space 0 – 0</span>
+                </div>
+                <div class="stat stat--used">
+                  <span class="stat__label">Used Memory</span>
+                  <span class="stat__value"><span class="stat__num" id="sUsed">0</span><span class="stat__unit">KB</span></span>
+                  <span class="stat__note" id="sUsedNote">0.0% of total</span>
+                  <div class="gauge" aria-hidden="true"><div class="gauge__fill" id="gUsed"></div></div>
+                </div>
+                <div class="stat stat--free">
+                  <span class="stat__label">Free Memory</span>
+                  <span class="stat__value"><span class="stat__num" id="sFree">0</span><span class="stat__unit">KB</span></span>
+                  <span class="stat__note" id="sFreeNote">100.0% of total</span>
+                  <div class="gauge" aria-hidden="true"><div class="gauge__fill" id="gFree"></div></div>
+                </div>
+                <div class="stat stat--largest">
+                  <span class="stat__label">Largest Free Hole</span>
+                  <span class="stat__value"><span class="stat__num" id="sLargest">0</span><span class="stat__unit">KB</span></span>
+                  <span class="stat__note" id="sLargestNote">0% of free memory</span>
+                  <div class="gauge" aria-hidden="true"><div class="gauge__fill" id="gLargest"></div></div>
+                </div>
+                <div class="stat stat--holes">
+                  <span class="stat__label">Free Holes Count</span>
+                  <span class="stat__value"><span class="stat__num" id="sHoles">0</span><span class="stat__unit">holes</span></span>
+                  <span class="stat__note" id="sHolesNote">—</span>
+                  <div class="dots" id="holeDots" aria-hidden="true"></div>
+                </div>
+                <div class="stat stat--frag" id="fragStat" data-level="none">
+                  <span class="stat__label">External Fragmentation</span>
+                  <div class="arc" aria-hidden="true">
+                    <svg viewBox="0 0 150 84">
+                      <defs>
+                        <linearGradient id="fragGrad" x1="0" y1="0" x2="1" y2="0">
+                          <stop offset="0" stop-color="#34D399"/>
+                          <stop offset="0.5" stop-color="#FBBF24"/>
+                          <stop offset="1" stop-color="#FB7185"/>
+                        </linearGradient>
+                      </defs>
+                      <path d="M13 78 A62 62 0 0 1 137 78" fill="none" stroke="rgba(148,163,184,.16)" stroke-width="10" stroke-linecap="round"/>
+                      <path d="M13 78 A62 62 0 0 1 137 78" fill="none" stroke="url(#fragGrad)" stroke-width="10" stroke-linecap="round" opacity=".9"/>
+                      <circle cx="75" cy="78" r="5.5" fill="#E5EAF5"/>
+                    </svg>
+                    <div class="needle" id="needle"></div>
+                  </div>
+                  <span class="stat__value"><span class="stat__num" id="sFrag">0.0</span><span class="stat__unit">%</span></span>
+                  <span class="stat__note"><span class="stat__level" id="sFragLevel">None</span> · (free − largest hole) ÷ free</span>
+                </div>
+              </div>
+            </section>
+
+            <section class="panel map" data-reveal style="--d:2" aria-labelledby="t-map">
+              <div class="panel__head">
+                <h2 class="panel__title" id="t-map">Visual Memory Map</h2>
+                <div class="map__meta">
+                  <span class="chip chip--static chip--accent" id="strategyChip">Strategy · First-Fit</span>
+                  <span class="chip chip--static mono" id="poolChip">0 KB · 1 block</span>
+                  <span class="legend" aria-hidden="true"><i class="swatch swatch--proc"></i>Allocated<i class="swatch swatch--free"></i>Free hole</span>
+                </div>
+              </div>
+              <div class="strip" id="strip" role="img" aria-label="Memory map"></div>
+              <div class="axis mono" id="axis" aria-hidden="true"></div>
+              <div class="ledger-head" aria-hidden="true"><span></span><span>Block</span><span>Address range (KB offset)</span><span>Size</span></div>
+              <ol class="ledger" id="ledger" aria-label="Memory blocks in address order"></ol>
+            </section>
+
+            <section class="panel" data-reveal style="--d:3" aria-labelledby="t-log">
+              <div class="panel__head">
+                <h2 class="panel__title" id="t-log">Execution Log</h2>
+                <button class="btn btn--ghost btn--sm" type="button" data-action="clear-log"><span class="btn__fx" aria-hidden="true"></span><span class="btn__label">Clear log</span></button>
+              </div>
+              <ol class="log" id="log" role="log" aria-live="polite" aria-relevant="additions"></ol>
+            </section>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================== VIEW 2: GUIDE & TEXTBOOK CASE ===================== -->
+      <section class="view" id="view-guide" role="tabpanel" aria-labelledby="tab-guide">
+        <div class="view__head" data-reveal style="--d:0">
+          <p class="eyebrow">Operating System Concepts · 10th Edition</p>
+          <h1 class="view__title">Dynamic Memory Allocation Guide</h1>
+          <p class="view__lead">A concise reference for dynamic (variable-partition) memory allocation, plus the classic 14K textbook example ready to run in the simulator.</p>
+        </div>
+
+        <div class="guide-grid">
+          <div class="guide-col">
+            <article class="panel concept" data-reveal style="--d:1">
+              <h2>Variable Partitions &amp; Holes</h2>
+              <ul>
+                <li><strong>Multiple-partition allocation:</strong> the degree of multiprogramming is limited by the number of partitions.</li>
+                <li><strong>Variable-partition</strong> sizes improve efficiency: each partition is sized to the process it holds.</li>
+                <li>A <strong>hole</strong> is a block of available memory; holes of various sizes are scattered throughout memory.</li>
+                <li>An arriving process is allocated memory from a hole that is large enough to accommodate it.</li>
+                <li>When a process exits it frees its partition, and <strong>adjacent free partitions are combined</strong> (coalescing).</li>
+                <li>The operating system maintains a table of allocated partitions and of free partitions (holes).</li>
+                <li>If no hole is large enough, the process is either rejected with an error message or placed in a wait queue that is re-checked when memory is released.</li>
+              </ul>
+            </article>
+
+            <article class="panel concept" data-reveal style="--d:2">
+              <h2>Dynamic Storage-Allocation Problem</h2>
+              <p>How do we satisfy a request of size <em>n</em> from a list of free holes?</p>
+              <div class="table-wrap">
+                <table class="table">
+                  <caption class="sr-only">Comparison of the three placement strategies</caption>
+                  <thead><tr><th>Strategy</th><th>Rule</th><th>Search</th><th>Leftover hole</th></tr></thead>
+                  <tbody>
+                    <tr><td>First-Fit</td><td>Allocate the <strong>first</strong> hole that is big enough</td><td>Stops at the first match</td><td>Varies</td></tr>
+                    <tr><td>Best-Fit</td><td>Allocate the <strong>smallest</strong> hole that is big enough</td><td>Entire list, unless ordered by size</td><td>Smallest</td></tr>
+                    <tr><td>Worst-Fit</td><td>Allocate the <strong>largest</strong> hole</td><td>Entire list</td><td>Largest</td></tr>
+                  </tbody>
+                </table>
+              </div>
+              <p>First-Fit and Best-Fit are better than Worst-Fit in terms of speed and storage utilization.</p>
+            </article>
+
+            <article class="panel concept" data-reveal style="--d:3">
+              <h2>Fragmentation</h2>
+              <ul>
+                <li><strong>External fragmentation:</strong> the total free memory is enough to satisfy a request, but it is not contiguous.</li>
+                <li><strong>Internal fragmentation:</strong> allocated memory may be slightly larger than requested; the difference is unused memory inside a partition.</li>
+                <li><strong>50-percent rule:</strong> a First-Fit analysis shows that, for <em>N</em> allocated blocks, another 0.5&nbsp;<em>N</em> blocks are lost to fragmentation — so about one-third of memory may be unusable.</li>
+              </ul>
+              <h3 class="textbook__sub">Two ways to reduce external fragmentation</h3>
+              <ul>
+                <li><strong>Compaction:</strong> shuffle memory contents to gather all free memory into one large block. It is possible only if relocation is dynamic (done at execution time) and can be expensive; the simplest scheme moves all processes toward one end of memory.</li>
+                <li><strong>Non-contiguous allocation:</strong> let a process's logical address space be non-contiguous, so it can use physical memory wherever it is available — the idea behind paging and segmentation.</li>
+              </ul>
+              <div class="callout callout--info"><strong>In this simulator:</strong> External Fragmentation (%) = (free memory − largest hole) ÷ free memory × 100, i.e. the share of free memory that sits outside the single largest hole.</div>
+            </article>
+          </div>
+
+          <aside class="guide-col">
+            <article class="panel textbook" data-reveal style="--d:2" aria-labelledby="t-tb">
+              <div class="panel__head">
+                <h2 class="panel__title" id="t-tb">Textbook Case: Allocate 14K</h2>
+              </div>
+              <p class="textbook__intro">Free holes of <strong>8K, 16K, 12K, 20K, 4K and 29K</strong> are separated by allocated blocks. Load the layout, pick a strategy in the Simulator, and allocate a 14K process to see where each algorithm places it.</p>
+              <div class="textbook__cta">
+                <button class="btn btn--primary btn--block btn--lg" type="button" data-action="load-textbook"><span class="btn__fx" aria-hidden="true"></span><span class="btn__label">Load Textbook Example</span></button>
+                <p class="hint">Loads a 137 KB pool, switches to the Simulator and pre-fills a 14 KB request. Reload the example between strategies to compare them.</p>
+              </div>
+
+              <div class="mini" id="miniStack" role="img" aria-label="Textbook memory layout from address 0 downward"></div>
+
+              <h3 class="textbook__sub">Where does the 14K request land?</h3>
+              <div class="table-wrap">
+                <table class="table" id="predTable">
+                  <caption class="sr-only">Predicted placement of a 14K request per strategy compared with the textbook figure</caption>
+                  <thead><tr><th>Strategy</th><th>Simulator</th><th>Leftover</th><th>Textbook</th></tr></thead>
+                  <tbody id="predBody"></tbody>
+                </table>
+              </div>
+              <div class="callout"><strong>Why First-Fit differs:</strong> the textbook figure draws First-Fit landing in the 20K hole, as if the search resumed after the “last allocated block” marker. <code>MemoryManager</code> always scans from address 0, so its First-Fit takes the first hole that fits — the 16K hole. Best-Fit and Worst-Fit match the textbook figure exactly.</div>
+              <p class="hint">The textbook figure does not give the sizes of the allocated blocks, so they are inferred from the drawing's proportions (9K, 16K, 12K, 5K, 6K). The hole sizes are exactly those in the figure.</p>
+            </article>
+          </aside>
+        </div>
+      </section>
+
+      <!-- ===================== VIEW 3: CREDITS ===================== -->
+      <section class="view" id="view-credits" role="tabpanel" aria-labelledby="tab-credits">
+        <div class="credits">
+          <p class="eyebrow credits__eyebrow">Operating Systems · Dynamic Memory Allocation</p>
+          <h1 class="kinetic" aria-label="Credits">
+            <span aria-hidden="true" style="--i:0">C</span><span aria-hidden="true" style="--i:1">r</span><span aria-hidden="true" style="--i:2">e</span><span aria-hidden="true" style="--i:3">d</span><span aria-hidden="true" style="--i:4">i</span><span aria-hidden="true" style="--i:5">t</span><span aria-hidden="true" style="--i:6">s</span>
+          </h1>
+          <p class="credits__lead">A project for the Operating Systems course: <em>Dynamic Memory Allocation</em> with First-Fit, Best-Fit and Worst-Fit.</p>
+
+          <div class="credits__lead-wrap">
+            <article class="profile profile--lead" style="--i:0">
+              <div class="profile__float" style="--i:0">
+                <div class="profile__tilt">
+                  <span class="profile__spot" aria-hidden="true"></span>
+                  <div class="avatar" aria-hidden="true"><span class="avatar__ring"></span><span class="avatar__core">DS</span></div>
+                  <p class="profile__role">Supervised By</p>
+                  <h2 class="profile__name">Dr. Daifallah Al-Saedi</h2>
+                </div>
+              </div>
+            </article>
+          </div>
+
+          <div class="credits__team">
+            <article class="profile" style="--i:1">
+              <div class="profile__float" style="--i:1">
+                <div class="profile__tilt">
+                  <span class="profile__spot" aria-hidden="true"></span>
+                  <div class="avatar" aria-hidden="true"><span class="avatar__ring"></span><span class="avatar__core">OZ</span></div>
+                  <p class="profile__role">Project Team · 01</p>
+                  <h3 class="profile__name">Osama Ahmed Al-Zahrani</h3>
+                </div>
+              </div>
+            </article>
+            <article class="profile" style="--i:2">
+              <div class="profile__float" style="--i:2">
+                <div class="profile__tilt">
+                  <span class="profile__spot" aria-hidden="true"></span>
+                  <div class="avatar" aria-hidden="true"><span class="avatar__ring"></span><span class="avatar__core">MZ</span></div>
+                  <p class="profile__role">Project Team · 02</p>
+                  <h3 class="profile__name">Muath Mohammed Al-Zahrani</h3>
+                </div>
+              </div>
+            </article>
+            <article class="profile" style="--i:3">
+              <div class="profile__float" style="--i:3">
+                <div class="profile__tilt">
+                  <span class="profile__spot" aria-hidden="true"></span>
+                  <div class="avatar" aria-hidden="true"><span class="avatar__ring"></span><span class="avatar__core">RM</span></div>
+                  <p class="profile__role">Project Team · 03</p>
+                  <h3 class="profile__name">Rayan Khaled Al-Muhammadi</h3>
+                </div>
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Persistent footer (every view) -->
+    <footer class="footer">
+      <div class="footer__inner">
+        <span class="footer__brand">Dynamic Memory Allocation</span>
+        <p class="footer__team">
+          <span class="label">Project Team</span>
+          <span>Osama Ahmed Al-Zahrani</span><i class="dotsep" aria-hidden="true"></i>
+          <span>Muath Mohammed Al-Zahrani</span><i class="dotsep" aria-hidden="true"></i>
+          <span>Rayan Khaled Al-Muhammadi</span>
+        </p>
+        <button class="btn btn--ghost btn--sm" type="button" data-view-link="credits"><span class="btn__fx" aria-hidden="true"></span><span class="btn__label">Open Credits</span></button>
+      </div>
+      <p class="footer__note">Supervised by Dr. Daifallah Al-Saedi · Operating Systems course project · Dynamic Memory Allocation</p>
+    </footer>
+
+    <div class="toast-region" id="toasts" aria-live="polite" aria-atomic="false"></div>
+  </div>
+
+  <script src="MemoryManager.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
